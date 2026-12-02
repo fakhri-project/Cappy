@@ -9,6 +9,18 @@ public class CharacterMovement : MonoBehaviour
     public float jumpForce = 20f;
     [HideInInspector] public bool isCappy = false;
 
+    [Header("Roll (khusus Cappy)")]
+    public KeyCode rollKey = KeyCode.LeftShift;
+    public float rollSpeed = 8f;
+    public float rollDuration = 0.4f;
+    public float rollCooldown = 0.6f;
+
+    [HideInInspector] public bool isRolling = false;
+    [HideInInspector] public int rollId = 0;   // ID unik tiap roll
+    private float rollTimer;
+    private float nextRollTime;
+    private float rollDir = 1f;
+
     [Header("Ground Check")]
     public Transform groundCheck;
     public float groundCheckRadius = 0.2f;
@@ -47,6 +59,29 @@ public class CharacterMovement : MonoBehaviour
         animator.SetFloat("Speed", Mathf.Abs(moveInput));
         animator.SetBool("IsGrounded", isGrounded);
 
+        // === ROLL ===
+        if (isRolling)
+        {
+            rollTimer -= Time.deltaTime;
+            if (rollTimer <= 0f)
+            {
+                isRolling = false;
+                animator.SetBool("IsRolling", false);
+                nextRollTime = Time.time + rollCooldown;
+            }
+            return; // selama roll, abaikan flip & lompat
+        }
+
+        if (isCappy && isGrounded && Input.GetKeyDown(rollKey) && Time.time >= nextRollTime)
+        {
+            isRolling = true;
+            rollId++;
+            rollTimer = rollDuration;
+            rollDir = spriteRenderer.flipX ? -1f : 1f; // arah hadap
+            animator.SetBool("IsRolling", true);
+            return;
+        }
+
         // Reflect karakter
         if (moveInput > 0)
         {
@@ -69,6 +104,13 @@ public class CharacterMovement : MonoBehaviour
 
     void FixedUpdate()
     {
+        // Saat roll, gerak maju terus ke arah hadap
+        if (isRolling)
+        {
+            rb.velocity = new Vector2(rollDir * rollSpeed, rb.velocity.y);
+            return;
+        }
+
         // Pergerakan karakter
         rb.velocity = new Vector2(
             moveInput * moveSpeed,
