@@ -7,6 +7,7 @@ public class CharacterMovement : MonoBehaviour
     [Header("Movement")]
     public float moveSpeed = 5f;
     public float jumpForce = 20f;
+    [HideInInspector] public bool isCappy = false;
 
     [Header("Ground Check")]
     public Transform groundCheck;
@@ -42,8 +43,6 @@ public class CharacterMovement : MonoBehaviour
             );
         }
 
-        Debug.Log("Grounded: " + isGrounded);
-
         // Mengatur animasi
         animator.SetFloat("Speed", Mathf.Abs(moveInput));
         animator.SetBool("IsGrounded", isGrounded);
@@ -58,8 +57,8 @@ public class CharacterMovement : MonoBehaviour
             spriteRenderer.flipX = true;
         }
 
-        // Melompat
-        if (Input.GetKeyDown(KeyCode.Space) && isGrounded)
+        // Melompat (nonaktif saat isCappy true)
+        if (Input.GetKeyDown(KeyCode.Space) && isGrounded && !isCappy)
         {
             rb.velocity = new Vector2(
                 rb.velocity.x,
@@ -84,7 +83,7 @@ public class CharacterMovement : MonoBehaviour
         Gizmos.color = Color.green;
         Gizmos.DrawWireSphere(
             groundCheck.position,
-            groundCheckRadius            
+            groundCheckRadius
         );
     }
 }

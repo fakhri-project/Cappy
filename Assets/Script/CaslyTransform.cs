@@ -4,9 +4,11 @@ using UnityEngine;
 
 public class CaslyTransform : MonoBehaviour
 {
+    [Header("References")]
     [SerializeField] private Animator animator;
     [SerializeField] private BoxCollider2D col;
     [SerializeField] private Transform groundCheck;
+    [SerializeField] private CharacterMovement movement;
 
     [Header("Collider Casly")]
     [SerializeField] private Vector2 caslySize = new Vector2(0.5f, 1f);
@@ -21,19 +23,13 @@ public class CaslyTransform : MonoBehaviour
     private bool hasPotion;
     private bool isCappy;
 
-    // void Awake()
-    // {
-    //     if (animator == null) animator = GetComponentInChildren<Animator>();
-    //     if (col == null) col = GetComponent<BoxCollider2D>();
-    //     ApplyForm();
-    // }
-
     void Awake()
-{
-    if (animator == null) animator = GetComponentInChildren<Animator>();
-    if (col == null) col = GetComponentInChildren<BoxCollider2D>();
-    ApplyForm();
-}
+    {
+        if (animator == null) animator = GetComponentInChildren<Animator>();
+        if (col == null) col = GetComponentInChildren<BoxCollider2D>();
+        if (movement == null) movement = GetComponentInParent<CharacterMovement>();
+        ApplyForm();
+    }
 
     void Update()
     {
@@ -50,6 +46,11 @@ public class CaslyTransform : MonoBehaviour
         col.size = isCappy ? cappySize : caslySize;
         col.offset = isCappy ? cappyOffset : caslyOffset;
         groundCheck.localPosition = isCappy ? cappyGroundCheck : caslyGroundCheck;
+
+        if (movement != null)
+        {
+            movement.isCappy = isCappy;
+        }
     }
 
     public void UnlockTransform()
