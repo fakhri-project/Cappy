@@ -1,3 +1,4 @@
+
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -16,7 +17,7 @@ public class CharacterMovement : MonoBehaviour
     public float rollCooldown = 0.6f;
 
     [HideInInspector] public bool isRolling = false;
-    [HideInInspector] public int rollId = 0;   // ID unik tiap roll
+    [HideInInspector] public int rollId = 0;
     private float rollTimer;
     private float nextRollTime;
     private float rollDir = 1f;
@@ -32,12 +33,18 @@ public class CharacterMovement : MonoBehaviour
 
     private float moveInput;
     private bool isGrounded;
+    private float facingDirection = 1f;
 
     void Start()
     {
         rb = GetComponent<Rigidbody2D>();
         animator = GetComponent<Animator>();
         spriteRenderer = GetComponent<SpriteRenderer>();
+
+        facingDirection = spriteRenderer.flipX ? -1f : 1f;
+
+        if (rb.gravityScale < 0)
+            facingDirection *= -1f;
     }
 
     void Update()
@@ -45,7 +52,10 @@ public class CharacterMovement : MonoBehaviour
         // Input kanan dan kiri
         moveInput = Input.GetAxisRaw("Horizontal");
 
-        // Cek apakah karakter menyentuh tanah
+        // Deteksi gravitasi terbalik
+        bool gravityFlipped = rb.gravityScale < 0;
+
+        // Ground Check
         if (groundCheck != null)
         {
             isGrounded = Physics2D.OverlapCircle(
@@ -59,55 +69,70 @@ public class CharacterMovement : MonoBehaviour
         animator.SetFloat("Speed", Mathf.Abs(moveInput));
         animator.SetBool("IsGrounded", isGrounded);
 
+        // Arah hadap karakter
+        if (!isRolling)
+        {
+            if (moveInput > 0)
+                facingDirection = 1f;
+            else if (moveInput < 0)
+                facingDirection = -1f;
+        }
+
+        // Reflect sesuai arah gravitasi
+        spriteRenderer.flipX = gravityFlipped
+            ? facingDirection > 0
+            : facingDirection < 0;
+
         // === ROLL ===
         if (isRolling)
         {
             rollTimer -= Time.deltaTime;
+
             if (rollTimer <= 0f)
             {
                 isRolling = false;
                 animator.SetBool("IsRolling", false);
                 nextRollTime = Time.time + rollCooldown;
             }
-            return; // selama roll, abaikan flip & lompat
+
+            return;
         }
 
-        if (isCappy && isGrounded && Input.GetKeyDown(rollKey) && Time.time >= nextRollTime)
+        if (isCappy && isGrounded &&
+            Input.GetKeyDown(rollKey) &&
+            Time.time >= nextRollTime)
         {
             isRolling = true;
             rollId++;
             rollTimer = rollDuration;
-            rollDir = spriteRenderer.flipX ? -1f : 1f; // arah hadap
+
+            // Roll sesuai arah hadap
+            rollDir = facingDirection;
+
             animator.SetBool("IsRolling", true);
             return;
         }
 
-        // Reflect karakter
-        if (moveInput > 0)
-        {
-            spriteRenderer.flipX = false;
-        }
-        else if (moveInput < 0)
-        {
-            spriteRenderer.flipX = true;
-        }
-
-        // Melompat (nonaktif saat isCappy true)
-        if (Input.GetKeyDown(KeyCode.Space) && isGrounded && !isCappy)
+        // Melompat sesuai arah gravitasi
+        if (Input.GetKeyDown(KeyCode.Space) &&
+            isGrounded && !isCappy)
         {
             rb.velocity = new Vector2(
                 rb.velocity.x,
-                jumpForce
+                gravityFlipped ? -jumpForce : jumpForce
             );
         }
     }
 
     void FixedUpdate()
     {
-        // Saat roll, gerak maju terus ke arah hadap
+        // Pergerakan saat roll
         if (isRolling)
         {
-            rb.velocity = new Vector2(rollDir * rollSpeed, rb.velocity.y);
+            rb.velocity = new Vector2(
+                rollDir * rollSpeed,
+                rb.velocity.y
+            );
             return;
         }
 
