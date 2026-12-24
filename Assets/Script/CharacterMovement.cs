@@ -124,24 +124,44 @@ public class CharacterMovement : MonoBehaviour
         }
     }
 
-    void FixedUpdate()
-    {
-        // Pergerakan saat roll
-        if (isRolling)
-        {
-            rb.velocity = new Vector2(
-                rollDir * rollSpeed,
-                rb.velocity.y
-            );
-            return;
-        }
+void FixedUpdate()
+{
+    Vector2 platformVelocity = Vector2.zero;
+    bool onMovingPlatform = false;
 
-        // Pergerakan karakter
-        rb.velocity = new Vector2(
-            moveInput * moveSpeed,
-            rb.velocity.y
+    if (groundCheck != null)
+    {
+        Collider2D ground = Physics2D.OverlapCircle(
+            groundCheck.position,
+            groundCheckRadius,
+            groundLayer
         );
+
+        if (ground != null)
+        {
+            DiagonalMover platform =
+                ground.GetComponentInParent<DiagonalMover>();
+
+            if (platform != null &&
+                rb.velocity.y * Mathf.Sign(rb.gravityScale) <=
+                Mathf.Max(0f, platform.PlatformVelocity.y *
+                Mathf.Sign(rb.gravityScale)) + 0.1f)
+            {
+                platformVelocity = platform.PlatformVelocity;
+                onMovingPlatform = true;
+            }
+        }
     }
+
+    float horizontalSpeed = isRolling
+        ? rollDir * rollSpeed
+        : moveInput * moveSpeed;
+
+    rb.velocity = new Vector2(
+        horizontalSpeed + platformVelocity.x,
+        onMovingPlatform ? platformVelocity.y : rb.velocity.y
+    );
+}
 
     void OnDrawGizmosSelected()
     {
