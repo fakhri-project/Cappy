@@ -1,4 +1,3 @@
-
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -9,6 +8,10 @@ public class CharacterMovement : MonoBehaviour
     public float moveSpeed = 5f;
     public float jumpForce = 20f;
     [HideInInspector] public bool isCappy = false;
+
+    [Header("Sound Effects")]
+    public TrimAudio jumpSound;
+    public TrimAudio walkSound;
 
     [Header("Roll (khusus Cappy)")]
     public KeyCode rollKey = KeyCode.LeftShift;
@@ -49,6 +52,13 @@ public class CharacterMovement : MonoBehaviour
 
     void Update()
     {
+        // Berhenti ketika gameplay dijeda
+        if (Time.timeScale == 0f)
+        {
+            StopWalkSound();
+            return;
+        }
+
         // Input kanan dan kiri
         moveInput = Input.GetAxisRaw("Horizontal");
 
@@ -86,6 +96,8 @@ public class CharacterMovement : MonoBehaviour
         // === ROLL ===
         if (isRolling)
         {
+            StopWalkSound();
+
             rollTimer -= Time.deltaTime;
 
             if (rollTimer <= 0f)
@@ -106,10 +118,11 @@ public class CharacterMovement : MonoBehaviour
             rollId++;
             rollTimer = rollDuration;
 
-            // Roll sesuai arah hadap
             rollDir = facingDirection;
 
             animator.SetBool("IsRolling", true);
+
+            StopWalkSound();
             return;
         }
 
@@ -121,47 +134,90 @@ public class CharacterMovement : MonoBehaviour
                 rb.velocity.x,
                 gravityFlipped ? -jumpForce : jumpForce
             );
+
+            // SFX lompat
+            StopWalkSound();
+
+            if (jumpSound != null)
+                jumpSound.PlayTrimmed();
+
+            return;
+        }
+
+        // SFX jalan
+        HandleWalkSound();
+    }
+
+    void HandleWalkSound()
+    {
+        if (walkSound == null ||
+            walkSound.audioSource == null)
+            return;
+
+        bool isWalking =
+            Mathf.Abs(moveInput) > 0.1f &&
+            isGrounded &&
+            !isRolling &&
+            Mathf.Abs(rb.velocity.y) < 0.1f;
+
+        if (isWalking)
+        {
+            if (!walkSound.audioSource.isPlaying)
+                walkSound.PlayTrimmed();
+        }
+        else
+        {
+            StopWalkSound();
         }
     }
 
-void FixedUpdate()
-{
-    Vector2 platformVelocity = Vector2.zero;
-    bool onMovingPlatform = false;
-
-    if (groundCheck != null)
+    void StopWalkSound()
     {
-        Collider2D ground = Physics2D.OverlapCircle(
-            groundCheck.position,
-            groundCheckRadius,
-            groundLayer
-        );
-
-        if (ground != null)
+        if (walkSound != null &&
+            walkSound.audioSource != null)
         {
-            DiagonalMover platform =
-                ground.GetComponentInParent<DiagonalMover>();
+            walkSound.audioSource.Stop();
+        }
+    }
 
-            if (platform != null &&
-                rb.velocity.y * Mathf.Sign(rb.gravityScale) <=
-                Mathf.Max(0f, platform.PlatformVelocity.y *
-                Mathf.Sign(rb.gravityScale)) + 0.1f)
+    void FixedUpdate()
+    {
+        Vector2 platformVelocity = Vector2.zero;
+        bool onMovingPlatform = false;
+
+        if (groundCheck != null)
+        {
+            Collider2D ground = Physics2D.OverlapCircle(
+                groundCheck.position,
+                groundCheckRadius,
+                groundLayer
+            );
+
+            if (ground != null)
             {
-                platformVelocity = platform.PlatformVelocity;
-                onMovingPlatform = true;
+                DiagonalMover platform =
+                    ground.GetComponentInParent<DiagonalMover>();
+
+                if (platform != null &&
+                    rb.velocity.y * Mathf.Sign(rb.gravityScale) <=
+                    Mathf.Max(0f, platform.PlatformVelocity.y *
+                    Mathf.Sign(rb.gravityScale)) + 0.1f)
+                {
+                    platformVelocity = platform.PlatformVelocity;
+                    onMovingPlatform = true;
+                }
             }
         }
+
+        float horizontalSpeed = isRolling
+            ? rollDir * rollSpeed
+            : moveInput * moveSpeed;
+
+        rb.velocity = new Vector2(
+            horizontalSpeed + platformVelocity.x,
+            onMovingPlatform ? platformVelocity.y : rb.velocity.y
+        );
     }
-
-    float horizontalSpeed = isRolling
-        ? rollDir * rollSpeed
-        : moveInput * moveSpeed;
-
-    rb.velocity = new Vector2(
-        horizontalSpeed + platformVelocity.x,
-        onMovingPlatform ? platformVelocity.y : rb.velocity.y
-    );
-}
 
     void OnDrawGizmosSelected()
     {

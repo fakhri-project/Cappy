@@ -10,6 +10,9 @@ public class CaslyTransform : MonoBehaviour
     [SerializeField] private Transform groundCheck;
     [SerializeField] private CharacterMovement movement;
 
+    [Header("Sound Effect")]
+    [SerializeField] private TrimAudio bubbleSound;
+
     [Header("Collider Casly")]
     [SerializeField] private Vector2 caslySize = new Vector2(0.5f, 1f);
     [SerializeField] private Vector2 caslyOffset = new Vector2(0f, 0.5f);
@@ -28,16 +31,23 @@ public class CaslyTransform : MonoBehaviour
         if (animator == null) animator = GetComponentInChildren<Animator>();
         if (col == null) col = GetComponentInChildren<BoxCollider2D>();
         if (movement == null) movement = GetComponentInParent<CharacterMovement>();
+
         ApplyForm();
     }
 
     void Update()
     {
+        if (Time.timeScale == 0f) return;
+
         if (hasPotion && Input.GetKeyDown(KeyCode.E))
         {
             isCappy = !isCappy;
             animator.SetBool("IsCappy", isCappy);
             ApplyForm();
+
+            // SFX transformasi
+            if (bubbleSound != null)
+                bubbleSound.PlayTrimmed();
         }
     }
 

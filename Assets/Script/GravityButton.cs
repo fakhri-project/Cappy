@@ -7,6 +7,9 @@ public class GravityButton : MonoBehaviour
     public Sprite normalSprite;
     public Sprite darkSprite;
 
+    [Header("Sound Effect")]
+    public TrimAudio gravitySound;
+
     private SpriteRenderer sr;
     private GravityFlip player;
 
@@ -18,9 +21,15 @@ public class GravityButton : MonoBehaviour
 
     void Update()
     {
-        if (player != null && Input.GetKeyDown(KeyCode.R))
+        if (Time.timeScale == 0f) return;
+
+        if (player != null && Input.GetKeyDown(KeyCode.Z))
         {
             player.FlipGravity();
+
+            // SFX tombol gravitasi
+            if (gravitySound != null)
+                gravitySound.PlayTrimmed();
         }
     }
 
